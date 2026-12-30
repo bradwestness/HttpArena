@@ -1,0 +1,9 @@
+fatal: arena out of memory in std/http/hpack::hpack_table_new (+0x9b)
+stack backtrace:
+  #0 std/http/hpack::hpack_table_new (+0x9b)
+  #1 h2_handle_headers_static_scoped (+0x57)
+  #2 drain_h2c_slot (+0x98a)
+  #3 process_h2c_slot (+0x4cc)
+  #4 dispatch_h2c_event (+0x134)
+  #5 dispatch_h2c_batch (+0xbe)
+  #6 h2c_worker (+0x499)
