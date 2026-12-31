@@ -211,6 +211,22 @@ non-object/non-array root.
 | "123" | 1 | "" |
 | "[1,2" | 1 | "" |
 
+### `json_rt_scratch_new() -> JsonRtScratch`
+Allocates a reusable worker-owned `JsonRtScratch` (lazily-grown AST arrays, traversal stacks, and
+output `StrBuf`) so `transform_json_doc_into` handles repeated `POST /json` requests with zero
+per-request heap allocations.
+
+- Returns `result.ast.cap == 0 and len(result.p_stk_id) == 0`
+
+### `transform_json_doc_into(raw: bytes, base_off: int, slen: int, k: int, jsc: JsonRtScratch) -> int`
+Zero-allocation reusable-scratch variant of `transform_json_doc` operating directly on slice
+`raw[base_off..base_off+slen)` and writing canonical JSON into `jsc.out.data[0..result)`. Returns
+bytes written (`>= 2`) on success or `-1` on invalid JSON.
+
+- Given `0 <= base_off and 0 <= slen and base_off <= len(raw) and slen <= len(raw) - base_off`
+- When `slen < 2`, returns `result == -1`
+- Returns `result == -1 or (2 <= result and result <= len(jsc.out.data))`
+
 ### `grpc_sum_handle(frame: bytes) -> bytes`
 Decodes a 5-byte length-prefixed gRPC frame carrying Protobuf `benchmark.SumRequest { int32 a = 1; int32 b = 2; }`,
 computes `result = a + b`, and returns the 5-byte length-prefixed gRPC frame carrying Protobuf
@@ -221,3 +237,12 @@ computes `result = a + b`, and returns the 5-byte length-prefixed gRPC frame car
 | "\u0000\u0000\u0000\u0000\u0004\u0008\u0001\u0010\u0002" | "\u0000\u0000\u0000\u0000\u0002\u0008\u0003" |
 | "\u0000\u0000\u0000\u0000\u0000" | "\u0000\u0000\u0000\u0000\u0000" |
 | "\u0000\u0000\u0000" | "" |
+
+### `grpc_sum_handle_into(src: bytes, poff: int, plen: int, vout: buf, out: bytes) -> int`
+Zero-allocation variant of `grpc_sum_handle` over `src[poff..poff+plen)`, writing the 5..16-byte
+length-prefixed gRPC `SumReply` frame into `out[0..result)` and returning the encoded length (`5..16`),
+or `-1` if invalid.
+
+- Given `poff >= 0 and plen >= 0 and poff <= len(src) and plen <= len(src) - poff and len(vout) >= 2 and len(out) >= 20`
+- When `plen < 5`, returns `result == -1`
+- Returns `result == -1 or (5 <= result and result <= 16)`
